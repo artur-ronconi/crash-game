@@ -16,7 +16,7 @@
 ![Keycloak 26](https://img.shields.io/badge/Keycloak-26-4D4D4D?logo=keycloak&logoColor=white)
 ![Kong 3](https://img.shields.io/badge/Kong-3-003459?logo=kong&logoColor=white)
 ![socket.io](https://img.shields.io/badge/socket.io-tempo%20real-010101?logo=socketdotio&logoColor=white)
-![483 testes](https://img.shields.io/badge/testes-483%20passando-10B981)
+![503 testes](https://img.shields.io/badge/testes-503%20passando-10B981)
 
 [Em 1 minuto](#em-1-minuto) ·
 [O jogo em imagens](#o-jogo-em-imagens) ·
@@ -34,7 +34,7 @@ Desafio técnico da **Jungle Gaming**. A cada rodada, os jogadores apostam duran
 
 Por baixo, são três microserviços NestJS conversando por **RabbitMQ**, um gateway **Kong**, login pelo **Keycloak** e um frontend React que recebe o jogo por **WebSocket**. Tudo sobe com um comando.
 
-| 100 ms | 3 | 0 | 483 | 1 | 2 |
+| 100 ms | 3 | 0 | 503 | 1 | 2 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | entre cada atualização do multiplicador, para todos os jogadores | microserviços NestJS, um gateway e um provedor de identidade | números de ponto flutuante tocando em dinheiro | testes automatizados passando | comando para subir tudo, sem passo manual | modos de carteira: local ou uma API de wallets externa |
 
@@ -261,7 +261,7 @@ Cada fila tem um consumidor por serviço, como mostra o painel do RabbitMQ:
 
 **6. Identidade sem segredo compartilhado.** O login é Authorization Code + PKCE no Keycloak. Cada serviço valida o JWT (RS256) pela chave pública do realm, em [`@crash/auth`](packages/auth/src), e usa o `sub` do token como identidade do jogador.
 
-**7. Uma carteira, dois ledgers.** O `wallets` executa cada movimento de dinheiro por uma porta, o [`WalletLedgerGateway`](services/wallets/src/infrastructure/ledger/wallet-ledger.gateway.ts). Em `bun run dev` o ledger é o próprio Postgres; em `bun run start` cada aposta, ganho, perda, depósito e saque é executado antes numa **API de wallets externa**, com `Idempotency-Key` estável, e só é gravado aqui se ela aceitar. Detalhes em [Como rodar](#modo-start-a-carteira-numa-api-externa).
+**7. Uma carteira, duas fontes da verdade possíveis.** Em `bun run dev`, o dinheiro fica no Postgres do `wallets`. Em `bun run start`, a fonte da verdade é uma **API de wallets externa**: o `wallets` guarda só qual carteira externa é de cada usuário, troca os serviços de aplicação pelos [equivalentes externos](services/wallets/src/application/services/create-wallet/external-create-wallet.service.ts) (mesmos controllers e handlers) e escuta a fila de eventos da API para manter os saldos em dia. Detalhes em [Como rodar](#modo-start-a-carteira-numa-api-externa).
 
 **8. Nada compartilhado por cópia.** Regras usadas por mais de um serviço moram em [`packages/`](packages): dinheiro (`@crash/domain`), fórmula do jogo (`@crash/game`), provably fair (`@crash/provably-fair`), contratos de eventos (`@crash/events`), autenticação (`@crash/auth`) e acesso ao Redis (`@crash/real-time-db`).
 
@@ -272,7 +272,7 @@ Cada fila tem um consumidor por serviço, como mostra o painel do RabbitMQ:
 | Comando | O que faz |
 |---|---|
 | `bun run dev` | Sobe tudo usando só o código deste repositório: o `wallets` guarda o dinheiro no próprio Postgres |
-| `bun run start` | Sobe tudo, mas o `wallets` executa cada movimento de dinheiro na API de wallets externa (`WALLET_API_URL`) |
+| `bun run start` | Sobe tudo com a API de wallets externa como fonte da verdade do dinheiro (`WALLET_API_URL` e as filas SQS dela) |
 | `bun run destroy` | Remove containers, volumes e imagens dos dois modos |
 
 Os dois modos fazem o build, aplicam as migrations, importam o realm do Keycloak e só devolvem o terminal quando todos os serviços estão saudáveis. Cada modo é um projeto Compose separado (`crash-game` e `crash-game-remote`), com volumes próprios; como usam as mesmas portas, subir um derruba o outro. `bun run docker:up` também funciona: é o modo `dev` em primeiro plano, com os logs no terminal.
@@ -293,29 +293,34 @@ Convenção de portas: backends em `30xx`, frontends em `40xx`.
 
 ### Modo start: a carteira numa API externa
 
-O `wallets` continua atendendo o frontend e o jogo (JWT, reservas, histórico), mas **todo movimento de dinheiro é executado antes na API externa** ([backend-challenge](https://github.com/ArturHamannRonconi/backend-challenge)) e só é gravado aqui se ela aceitar.
+A **API externa** ([backend-challenge](https://github.com/ArturHamannRonconi/backend-challenge)) é a fonte da verdade do dinheiro: saldo, extrato e a decisão de "tem saldo ou não". O `wallets` continua atendendo o frontend (JWT) e o jogo (eventos do RabbitMQ), mas guarda só duas coisas: **qual carteira externa é de cada usuário** e **quais apostas esperam resultado** (o evento de crash não traz as apostas, e é assim que as perdedoras recebem o `LOSS`).
 
 ```mermaid
 flowchart LR
-  wallets["wallets<br/>JWT · reservas · histórico"]
-  local[("Postgres local")]
-  externa["API de wallets externa<br/>WALLET_API_URL"]
+  wallets["wallets<br/>JWT · eventos do jogo"]
+  api["API de wallets externa<br/>WALLET_API_URL"]
+  entrada[["wager-transactions.fifo"]]
+  eventos[["wagering-events.fifo<br/>(outbox da API)"]]
+  redis[("Redis<br/>saldo que o games lê")]
 
-  wallets -- "bun run dev" --> local
-  wallets -- "bun run start<br/>Idempotency-Key" --> externa
+  wallets -- "HTTP: carteira, saldo, extrato,<br/>depósito, saque, BET" --> api
+  wallets -- "SQS: WIN e LOSS" --> entrada --> api
+  api --> eventos -- "long polling" --> wallets
+  wallets -- "WalletBalanceChanged" --> redis
 ```
 
-| Aqui | Na API externa |
-|---|---|
-| Criar carteira | `POST /wallets` com o saldo inicial |
-| Depósito / saque | `POST /wallets/:id/deposits` · `/withdrawals` |
-| Aposta (reserva) | `BET` do valor apostado |
-| Cashout | `WIN` de aposta + lucro, referenciando o `BET` |
-| Crash | `LOSS` de `0.00` (o valor já saiu no `BET`) |
+| Aqui | Na API externa | Por quê |
+|---|---|---|
+| Criar carteira, ver saldo e extrato | `POST /wallets` · `GET /wallets/:id` · `/ledger` | Leitura e escrita com resposta imediata |
+| Depósito / saque | `POST /wallets/:id/deposits` · `/withdrawals` | A tela espera a resposta (inclusive o `422` de saldo insuficiente) |
+| Aposta | `BET` por HTTP | A API decide na hora se o saldo cobre; o `BET` já debita, então não existe "reservado" neste modo |
+| Cashout | `WIN` de aposta + lucro pela fila de entrada | Precisa de entrega garantida, não de resposta: a fila guarda a mensagem se a API estiver fora |
+| Crash | `LOSS` de `0.00` pela fila de entrada | Fecha a aposta no extrato da API, sem mover dinheiro |
+| Saldo que o `games` usa para aceitar apostas | Eventos `WalletBalanceChanged` da fila de saída | Qualquer mudança na API (até feita por outro canal) chega aqui |
 
-Cada chamada leva uma `Idempotency-Key` derivada de ids estáveis (`crash-game:bet:<betId>`, …), então uma mensagem reentregue pelo RabbitMQ não move dinheiro duas vezes. O saldo da API externa é sempre igual ao **disponível** daqui.
+Garantias: cada `BET`, `WIN` e `LOSS` tem `Idempotency-Key` e `messageId` derivados do id da aposta (`crash-game:win:<betId>`, …), então reentregas do RabbitMQ ou do SQS não movem dinheiro duas vezes. O consumidor deduplica pelo `eventId`, apaga a mensagem só depois de tratá-la e usa a versão da carteira para que um saldo antigo nunca sobrescreva um mais novo. O `wallets` é o único consumidor da fila de eventos (o Flow Explorer do outro projeto só deve ser ligado em testes).
 
-A URL vem de `WALLET_API_URL` no `.env` da raiz, criado a partir do [`.env.example`](.env.example) (padrão `http://localhost:3000`). Para produção, basta trocar a URL; `localhost` é traduzido para `host.docker.internal` dentro dos containers. O `start` confere `WALLET_API_URL/health/ready` antes de subir qualquer coisa e para com uma mensagem clara se a API não responder: suba antes o outro projeto (`bun run start` no `backend-challenge`).
+A configuração fica no `.env` da raiz, criado a partir do [`.env.example`](.env.example): `WALLET_API_URL` (padrão `http://localhost:3000`) e as variáveis `WALLET_API_AWS_*` / `WALLET_API_*_QUEUE` do SQS (padrão: o LocalStack do outro projeto em `http://localhost:4566`). Em produção, basta trocar a URL e deixar o endpoint do SQS vazio para usar a AWS. `localhost` é traduzido para `host.docker.internal` dentro dos containers. O `start` confere a API e o SQS antes de subir qualquer coisa e para com uma mensagem clara se algum não responder: suba antes o outro projeto (`bun run start` no `backend-challenge`).
 
 ### Desenvolvimento com hot reload
 
@@ -382,7 +387,7 @@ docs/            padrões de arquivo, requisitos e as imagens deste README
 ## Testes
 
 ```bash
-bun run test:unit           # 354 unitários: domínio, services, mappers, pacotes compartilhados
+bun run test:unit           # 374 unitários: domínio, services, mappers, pacotes compartilhados
 bun run test:integration    # 104 de integração: controllers, handlers e repositórios (requer bun run dev)
 cd services/wallets && bun run test:e2e   # 25 e2e: API real via Kong, token real do Keycloak, banco real
 bun run test:browser        # Playwright no frontend
@@ -390,9 +395,9 @@ bun run test:browser        # Playwright no frontend
 
 | Onde | Unit | Integração | E2E |
 |---|:---:|:---:|:---:|
-| `services/wallets` | 184 | 43 | 25 |
+| `services/wallets` | 204 | 43 | 25 |
 | `services/games` | 96 | 55 | — |
 | `services/websockets` | 5 | 6 | — |
 | `packages/*` | 69 | — | — |
 
-O que está coberto: ciclo de vida da rodada, cálculo de cashout com truncamento, carteira (crédito, débito, saldo insuficiente, reservas), provably fair com vetores fixos, deduplicação de eventos e o ledger externo (BET, WIN, LOSS, idempotency keys, falhas da API). O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda os unitários de todos os pacotes e serviços a cada push.
+O que está coberto: ciclo de vida da rodada, cálculo de cashout com truncamento, carteira (crédito, débito, saldo insuficiente, reservas), provably fair com vetores fixos, deduplicação de eventos e o modo de carteira externa (BET por HTTP, WIN e LOSS pela fila, consumo da fila de eventos, idempotency keys, falhas da API). O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda os unitários de todos os pacotes e serviços a cada push.

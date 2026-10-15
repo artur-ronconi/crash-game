@@ -28,7 +28,7 @@ Bun workspaces: `services/*`, `packages/*`, `frontend`. Instalação só na raiz
 ```bash
 bun install                 # instala tudo (monorepo)
 bun run dev                 # sobe tudo com wallets local (Postgres próprio)
-bun run start               # sobe tudo com wallets executando dinheiro na API externa (WALLET_API_URL)
+bun run start               # sobe tudo com a API de wallets externa como fonte da verdade (WALLET_API_URL + SQS)
 bun run destroy             # remove containers, volumes e imagens dos dois modos
 bun run docker:up           # sobe infra + serviços + frontend (= dev, em primeiro plano)
 bun run docker:down         # para containers
