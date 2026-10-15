@@ -37,6 +37,6 @@ COPY services/games /app/services/games
 WORKDIR /app/services/games
 RUN bun x prisma generate --schema=src/infrastructure/database/schema.prisma
 
-EXPOSE 4001
+EXPOSE 3001
 
 CMD ["sh", "-c", "bun x prisma migrate deploy --schema=src/infrastructure/database/schema.prisma && bun run src/main.ts"]

@@ -4,8 +4,8 @@ plugins:
   - name: cors
     config:
       origins:
-        - http://localhost:3000
-        - http://localhost:5173
+        - http://localhost:4002
+        - http://localhost:4003
       methods:
         - GET
         - POST
@@ -21,7 +21,7 @@ plugins:
 
 services:
   - name: games-service
-    url: http://games:4001
+    url: http://games:3001
     routes:
       - name: games-routes
         paths:
@@ -29,7 +29,7 @@ services:
         strip_path: true
 
   - name: wallets-service
-    url: http://wallets:4002
+    url: http://wallets:3002
     routes:
       - name: wallets-routes
         paths:
@@ -37,7 +37,7 @@ services:
         strip_path: true
 
   - name: websockets-service
-    url: http://websockets:4003
+    url: http://websockets:3003
     protocol: http
     routes:
       - name: ws-routes

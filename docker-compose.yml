@@ -116,7 +116,7 @@ services:
       context: .
       dockerfile: ./services/games/Dockerfile
     ports:
-      - "4001:4001"
+      - "3001:3001"
     env_file:
       - ./services/games/.env
     depends_on:
@@ -129,7 +129,7 @@ services:
       keycloak:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4001/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3001/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -143,7 +143,7 @@ services:
       context: .
       dockerfile: ./services/wallets/Dockerfile
     ports:
-      - "4002:4002"
+      - "3002:3002"
     env_file:
       - ./services/wallets/.env
     depends_on:
@@ -154,7 +154,7 @@ services:
       keycloak:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4002/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3002/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -168,7 +168,7 @@ services:
       context: .
       dockerfile: ./services/websockets/Dockerfile
     ports:
-      - "4003:4003"
+      - "3003:3003"
     env_file:
       - ./services/websockets/.env
     depends_on:
@@ -181,7 +181,7 @@ services:
       wallets:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4003/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3003/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -195,7 +195,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "4002:4002"
     depends_on:
       - kong
       - websockets

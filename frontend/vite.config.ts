@@ -16,10 +16,10 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: 4003,
   },
   preview: {
-    port: 3000,
+    port: 4002,
     host: true,
   },
 })

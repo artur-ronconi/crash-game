@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
   app.enableCors({ origin: true, credentials: true });
   app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 4003);
+  const port = Number(process.env.PORT ?? 3003);
   await app.listen(port, "0.0.0.0");
   console.log(`Websockets service running on port ${port}`);
 }

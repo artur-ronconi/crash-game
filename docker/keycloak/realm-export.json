@@ -18,12 +18,12 @@
       "directAccessGrantsEnabled": true,
       "protocol": "openid-connect",
       "redirectUris": [
-        "http://localhost:3000/*",
-        "http://localhost:5173/*"
+        "http://localhost:4002/*",
+        "http://localhost:4003/*"
       ],
       "webOrigins": [
-        "http://localhost:3000",
-        "http://localhost:5173"
+        "http://localhost:4002",
+        "http://localhost:4003"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"

@@ -1,6 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 
-export const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://localhost:5173";
+export const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://localhost:4003";
 
 // Games API fixtures — same reference vector used by the provably-fair unit
 // tests so recomputed values on the client match exactly.

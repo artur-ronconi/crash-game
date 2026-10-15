@@ -57,7 +57,7 @@ COPY --from=build /app/services/websockets/node_modules /app/services/websockets
 
 WORKDIR /app/services/websockets
 
-EXPOSE 4003
+EXPOSE 3003
 
 # NODE_PATH ensures compiled packages/events + packages/game (under /app/packages)
 # resolve their @nestjs/* deps from the service's node_modules.

@@ -9,7 +9,7 @@ import { getCurrentRound, verifyRound } from './api'
 import { useGameStore } from './store'
 
 const WS_URL =
-  (import.meta.env.VITE_WS_URL as string | undefined) ?? 'http://localhost:4003'
+  (import.meta.env.VITE_WS_URL as string | undefined) ?? 'http://localhost:3003'
 
 /**
  * App-wide subscription to the games websocket. Lives on the root so switching

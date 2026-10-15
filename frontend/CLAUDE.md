@@ -23,9 +23,9 @@ A instalar quando precisar:
 
 ## Portas
 
-- Dev: `bun run dev` → `http://localhost:5173`.
-- Prod (preview via Docker): `http://localhost:3000`.
-- **API**: sempre via Kong em `http://localhost:8000`. Nunca chame `:4001`/`:4002` direto.
+- Dev: `bun run dev` → `http://localhost:4003`.
+- Prod (preview via Docker): `http://localhost:4002`.
+- **API**: sempre via Kong em `http://localhost:8000`. Nunca chame `:3001`/`:3002` direto.
 
 ## Estrutura recomendada
 
@@ -58,9 +58,9 @@ Prefira `features/` a "pages vs components vs hooks" global — escala melhor.
 Config:
 - Authority: `http://localhost:8080/realms/crash-game`
 - Client: `crash-game-client` (public, PKCE S256)
-- Redirect URI: `http://localhost:5173/callback` (dev) / `http://localhost:3000/callback` (prod)
+- Redirect URI: `http://localhost:4003/callback` (dev) / `http://localhost:4002/callback` (prod)
 - Scopes: `openid profile` (adicione `offline_access` se precisar refresh longo)
-- Post-logout redirect: `http://localhost:5173/`
+- Post-logout redirect: `http://localhost:4003/`
 
 Fluxo:
 1. User clica "Entrar" → `authorization_endpoint` com `code_challenge`.

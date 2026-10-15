@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
 
   app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 4002);
+  const port = Number(process.env.PORT ?? 3002);
   await app.listen(port, "0.0.0.0");
   console.log(`Wallets service running on port ${port}`);
 }

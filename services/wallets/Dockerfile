@@ -38,7 +38,7 @@ COPY services/wallets /app/services/wallets
 WORKDIR /app/services/wallets
 RUN bun x prisma generate --schema=src/infrastructure/database/schema.prisma
 
-EXPOSE 4002
+EXPOSE 3002
 
 # Apply migrations then start the service.
 CMD ["sh", "-c", "bun x prisma migrate deploy --schema=src/infrastructure/database/schema.prisma && bun run src/main.ts"]

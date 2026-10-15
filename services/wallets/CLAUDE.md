@@ -144,7 +144,7 @@ Respostas (sempre):
 
 ## Env vars (ver `.env.example`)
 
-- `PORT=4002`
+- `PORT=3002`
 - `DATABASE_URL=postgresql://admin:admin@postgres:5432/wallets`
 - `RABBITMQ_URL=amqp://admin:admin@rabbitmq:5672` (futuro)
 - `KEYCLOAK_ISSUER`, `KEYCLOAK_AUDIENCE`, `KEYCLOAK_JWKS_URI` — obrigatórios.

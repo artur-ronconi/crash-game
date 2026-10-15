@@ -34,7 +34,7 @@ bun run docker:prune        # limpa tudo (volumes, imagens)
 cd services/games   && bun run dev        # dev com watch
 cd services/games   && bun test           # unit
 cd services/games   && bun test:e2e       # e2e (requer docker:up)
-cd frontend         && bun run dev        # Vite em :5173
+cd frontend         && bun run dev        # Vite em :4003
 ```
 
 Critério eliminatório: `bun run docker:up` deve subir tudo **sem passos manuais**. Se você adicionar dependências ou configs, garanta que sobem via compose.
@@ -43,9 +43,9 @@ Critério eliminatório: `bun run docker:up` deve subir tudo **sem passos manuai
 
 | Serviço    | Direto         | Via Kong                             |
 |------------|---------------|--------------------------------------|
-| games      | `:4001`       | `http://localhost:8000/games/*`      |
-| wallets    | `:4002`       | `http://localhost:8000/wallets/*`    |
-| frontend   | `:3000` prod / `:5173` dev | —                       |
+| games      | `:3001`       | `http://localhost:8000/games/*`      |
+| wallets    | `:3002`       | `http://localhost:8000/wallets/*`    |
+| frontend   | `:4002` prod / `:4003` dev | —                       |
 | postgres   | `:5432`       | databases: `games`, `wallets`        |
 | rabbitmq   | `:5672` AMQP / `:15672` UI (`admin`/`admin`) | —     |
 | keycloak   | `:8080`       | realm `crash-game` (`admin`/`admin`) |

@@ -132,7 +132,7 @@ Todo publish no broker deve passar pela **outbox** (mesma transação do write d
 
 ## Env vars (ver `.env.example`)
 
-- `PORT=4001`
+- `PORT=3001`
 - `DATABASE_URL=postgresql://admin:admin@postgres:5432/games`
 - `RABBITMQ_URL=amqp://admin:admin@rabbitmq:5672`
 - Provavelmente adicionar: `KEYCLOAK_ISSUER`, `KEYCLOAK_JWKS_URI`, `GAME_BETTING_WINDOW_MS`, `GAME_PAUSE_MS`.

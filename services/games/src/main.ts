@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
 
   app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 4001);
+  const port = Number(process.env.PORT ?? 3001);
   await app.listen(port, "0.0.0.0");
   console.log(`Games service running on port ${port}`);
 }
