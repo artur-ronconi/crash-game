@@ -2,8 +2,8 @@
  * Runs the whole docker stack in one of two modes, or tears everything down.
  *
  *   bun run dev      → wallets keeps the money in its own Postgres (only local code)
- *   bun run start    → wallets executes every money movement on the external
- *                      Wallet API at WALLET_API_URL (root .env)
+ *   bun run start    → the external Wallet API (WALLET_API_URL + its SQS queues, root
+ *                      .env) holds the money; wallets keeps only the user → wallet link
  *   bun run destroy  → removes containers, volumes and built images of both modes
  *
  * Each mode is its own compose project (own volumes), so local wallets and wallets
@@ -23,7 +23,6 @@ const START_PROJECT = "crash-game-remote";
 const LEGACY_PROJECT = "fullstack-challange";
 const ALL_PROJECTS = [DEV_PROJECT, START_PROJECT, LEGACY_PROJECT];
 
-const DEFAULT_WALLET_API_URL = "http://localhost:3000";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
 
 function run(cmd: string[], env: Record<string, string> = {}): number {
@@ -48,22 +47,36 @@ function setupEnvFiles(): void {
   if (run(["bash", "scripts/setup-env.sh"]) !== 0) fail("Could not create the .env files.");
 }
 
-/** WALLET_API_URL from the shell, else from the root .env, else the default. */
-function walletApiUrl(): URL {
-  let raw = process.env.WALLET_API_URL?.trim();
-  const envFile = resolve(ROOT, ".env");
-  if (!raw && existsSync(envFile)) {
-    const line = readFileSync(envFile, "utf8")
-      .split("\n")
-      .find((l) => l.trim().startsWith("WALLET_API_URL="));
-    raw = line?.slice(line.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "");
+function readEnvFile(name: string): Record<string, string> {
+  const file = resolve(ROOT, name);
+  if (!existsSync(file)) return {};
+  const vars: Record<string, string> = {};
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const match = /^\s*([A-Z0-9_]+)\s*=(.*)$/.exec(line);
+    if (match) vars[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
   }
-  raw ||= DEFAULT_WALLET_API_URL;
+  return vars;
+}
 
+/**
+ * Every WALLET_API_* setting: the shell wins, then the root .env, then .env.example (so an
+ * .env created before a setting existed still gets its default).
+ */
+function walletApiSettings(): Record<string, string> {
+  const example = readEnvFile(".env.example");
+  const local = readEnvFile(".env");
+  const settings: Record<string, string> = {};
+  for (const name of Object.keys(example).filter((n) => n.startsWith("WALLET_API_"))) {
+    settings[name] = process.env[name]?.trim() ?? local[name] ?? example[name];
+  }
+  return settings;
+}
+
+function parseUrl(name: string, raw: string): URL {
   try {
     return new URL(raw.replace(/\/+$/, ""));
   } catch {
-    fail(`WALLET_API_URL is not a valid URL: "${raw}" (see .env).`);
+    fail(`${name} is not a valid URL: "${raw}" (see .env).`);
   }
 }
 
@@ -72,6 +85,21 @@ function containerUrl(url: URL): string {
   const internal = new URL(url.href);
   if (LOOPBACK_HOSTS.has(internal.hostname)) internal.hostname = "host.docker.internal";
   return internal.href.replace(/\/+$/, "");
+}
+
+/** Any HTTP answer means the SQS endpoint is reachable (LocalStack answers on /). */
+async function assertSqsIsReachable(endpoint: URL): Promise<void> {
+  try {
+    await fetch(endpoint.href, { signal: AbortSignal.timeout(5_000) });
+  } catch {
+    fail(
+      [
+        `The Wallet API's SQS is not reachable at ${endpoint.href}.`,
+        "  • Local: run `bun run start` in ../backend-challenge first (it brings up LocalStack).",
+        "  • Otherwise: set WALLET_API_AWS_ENDPOINT_URL in .env (empty on real AWS).",
+      ].join("\n"),
+    );
+  }
 }
 
 async function assertWalletApiIsUp(url: URL): Promise<void> {
@@ -113,12 +141,19 @@ function printUrls(mode: string): void {
 
 async function start(): Promise<void> {
   setupEnvFiles();
-  const url = walletApiUrl();
+  const settings = walletApiSettings();
+  const url = parseUrl("WALLET_API_URL", settings.WALLET_API_URL);
+  const sqsEndpoint = settings.WALLET_API_AWS_ENDPOINT_URL
+    ? parseUrl("WALLET_API_AWS_ENDPOINT_URL", settings.WALLET_API_AWS_ENDPOINT_URL)
+    : null;
   await assertWalletApiIsUp(url);
+  if (sqsEndpoint) await assertSqsIsReachable(sqsEndpoint);
 
   stopOthers(START_PROJECT);
   const code = compose(START_PROJECT, [BASE_FILE, REMOTE_WALLETS_FILE], ["up", "-d", "--build", "--wait"], {
+    ...settings,
     WALLET_API_INTERNAL_URL: containerUrl(url),
+    WALLET_API_INTERNAL_AWS_ENDPOINT_URL: sqsEndpoint ? containerUrl(sqsEndpoint) : "",
   });
   if (code !== 0) fail(`docker compose failed (project ${START_PROJECT}).`);
   printUrls(`wallets → ${url.href.replace(/\/+$/, "")}`);

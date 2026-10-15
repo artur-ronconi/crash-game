@@ -1,10 +1,19 @@
-# Overlay applied by `bun run start` (scripts/stack.ts): the wallets service keeps
-# serving the frontend and the game, but every money movement is executed on the
-# external Wallet API. WALLET_API_INTERNAL_URL is WALLET_API_URL (root .env) as
-# seen from inside a container.
+# Overlay applied by `bun run start` (scripts/stack.ts): the external Wallet API is the
+# source of truth for the money. The wallets service keeps serving the frontend and the
+# game, but only stores the user → wallet link and the bets awaiting an outcome:
+#   - wallet creation, reads, deposits, withdrawals and BET → the API over HTTP;
+#   - WIN and LOSS → the API's input queue (SQS);
+#   - the API's events queue (its outbox) → consumed here to keep balances current.
+# The *_INTERNAL_* URLs are the root .env values as seen from inside a container.
 services:
   wallets:
     environment:
       WALLET_API_URL: ${WALLET_API_INTERNAL_URL:-http://host.docker.internal:3000}
+      WALLET_API_AWS_ENDPOINT_URL: ${WALLET_API_INTERNAL_AWS_ENDPOINT_URL:-}
+      WALLET_API_AWS_REGION: ${WALLET_API_AWS_REGION:-us-east-1}
+      WALLET_API_AWS_ACCESS_KEY_ID: ${WALLET_API_AWS_ACCESS_KEY_ID:-}
+      WALLET_API_AWS_SECRET_ACCESS_KEY: ${WALLET_API_AWS_SECRET_ACCESS_KEY:-}
+      WALLET_API_WAGER_QUEUE: ${WALLET_API_WAGER_QUEUE:-wager-transactions.fifo}
+      WALLET_API_EVENTS_QUEUE: ${WALLET_API_EVENTS_QUEUE:-wagering-events.fifo}
     extra_hosts:
       - "host.docker.internal:host-gateway"
