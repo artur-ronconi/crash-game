@@ -10,7 +10,6 @@ import { WalletAggregateRoot } from "../../../src/domain/wallet.aggregate-root";
 import { SettleCashedOutService } from "../../../src/application/services/settle-cashed-out/settle-cashed-out.service";
 import type { WalletRepository } from "../../../src/infrastructure/database/repositories/wallet.repository";
 import { WalletBalanceStore } from "../../../src/infrastructure/nosql/wallet-balance.store";
-import { LocalWalletLedgerGateway } from "../../../src/infrastructure/ledger/local.wallet-ledger.gateway";
 
 const USER_ID = "3ae7b3e4-8f10-4e3e-9e92-7b3fbd9e9c42";
 const ROUND_ID = IdValueObject.getDefault().value;
@@ -57,7 +56,7 @@ function makeDb(): IRealTimeDb {
 
 describe("SettleCashedOutService", () => {
   it("returns 404 when wallet is not found", async () => {
-    const service = new SettleCashedOutService(makeRepo(), new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCashedOutService(makeRepo(), new WalletBalanceStore(makeDb()));
     const out = await service.execute({
       messageId: "m1",
       userId: USER_ID,
@@ -74,7 +73,7 @@ describe("SettleCashedOutService", () => {
     const wallet = buildWallet();
     const save = mock(async () => {});
     const repo = makeRepo({ findByUserId: mock(async () => wallet), save });
-    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()));
 
     const out = await service.execute({
       messageId: "m1",
@@ -97,7 +96,7 @@ describe("SettleCashedOutService", () => {
     );
     const save = mock(async () => {});
     const repo = makeRepo({ findByUserId: mock(async () => wallet), save });
-    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()));
 
     const beforeBalance = wallet.balance.cents;
     const out = await service.execute({
@@ -122,7 +121,7 @@ describe("SettleCashedOutService", () => {
         throw new Error("db down");
       }),
     });
-    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCashedOutService(repo, new WalletBalanceStore(makeDb()));
     const out = await service.execute({
       messageId: "m1",
       userId: USER_ID,

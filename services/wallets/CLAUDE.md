@@ -149,11 +149,16 @@ Respostas (sempre):
 - `RABBITMQ_URL=amqp://admin:admin@rabbitmq:5672` (futuro)
 - `KEYCLOAK_ISSUER`, `KEYCLOAK_AUDIENCE`, `KEYCLOAK_JWKS_URI` — obrigatórios.
 - `WALLET_INITIAL_BALANCE_CENTS=50000` — usado em `CreateWalletService`.
-- `WALLET_API_URL` — **opcional**. Definida (só no `bun run start`, via `docker-compose.remote-wallets.yml`) ativa o `HttpWalletLedgerGateway`: todo movimento de dinheiro é executado antes na API externa e só é salvo aqui se ela aceitar. Ausente → `LocalWalletLedgerGateway` (no-op; o Postgres local é o ledger).
+- `WALLET_API_URL` — **opcional**. Definida (só no `bun run start`, via `docker-compose.remote-wallets.yml`) liga o **modo externo**. Junto vêm `WALLET_API_AWS_ENDPOINT_URL`, `WALLET_API_AWS_REGION`, `WALLET_API_AWS_ACCESS_KEY_ID`, `WALLET_API_AWS_SECRET_ACCESS_KEY`, `WALLET_API_WAGER_QUEUE` e `WALLET_API_EVENTS_QUEUE`.
 
-## Ledger gateway (`infrastructure/ledger/`)
+## Modo externo (`infrastructure/external-wallet/`)
 
-Os serviços de aplicação seguem sempre: **operação de domínio → `WalletLedgerGateway` → save**. Falha no gateway = não salva (exceto `settleLoss` no crash, que só loga: o LOSS não move dinheiro e manter a reserva travaria o valor duas vezes). O vínculo carteira local ↔ carteira externa fica em `remote_wallet_links`. Mapeamento e idempotency keys documentados no topo de `http.wallet-ledger.gateway.ts`.
+Com `WALLET_API_URL`, a API de wallets externa é a fonte da verdade do dinheiro e o `app.module.ts` troca cada service pelo `External*Service` da mesma pasta (mesmo token: controllers e handlers não mudam). O que fica no Postgres daqui: `external_wallets` (usuário → carteira externa) e `external_pending_bets` (apostas aceitas esperando WIN/LOSS). Nenhum saldo.
+
+- **HTTP** (`WalletApiClient`): criar carteira, ler saldo/extrato, depósito, saque e `BET` (precisa de resposta imediata).
+- **SQS, fila de entrada** (`WagerQueuePublisher`): `WIN` (aposta + lucro, sempre enviado, mesmo se o crash foi tratado antes) e `LOSS` (0.00, só para apostas ainda pendentes no crash).
+- **SQS, fila de eventos** (`WalletApiEventsConsumer`): long polling da outbox da API; `WalletBalanceChanged` das nossas carteiras atualiza o Redis (`setIfNewer`, guardado pela versão da carteira). Dedup por `eventId`; mensagem apagada só após tratada; descartada com log após 5 tentativas para não travar o grupo FIFO.
+- Idempotência: `BET`/`WIN`/`LOSS` usam `crash-game:<kind>:<betId>` como `Idempotency-Key` e `messageId`.
 
 ## Docker
 

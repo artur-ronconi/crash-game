@@ -16,10 +16,6 @@ import {
   WALLET_REPOSITORY,
   type WalletRepository,
 } from "../../../infrastructure/database/repositories/wallet.repository";
-import {
-  WALLET_LEDGER_GATEWAY,
-  type WalletLedgerGateway,
-} from "../../../infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "../../../infrastructure/nosql/wallet-balance.store";
 import type { Service } from "../service.interface";
 import type { ICreateWalletInput } from "./create-wallet.input";
@@ -33,7 +29,6 @@ export class CreateWalletService implements Service<ICreateWalletInput, ICreateW
   constructor(
     @Inject(WALLET_REPOSITORY) private readonly walletRepository: WalletRepository,
     private readonly balanceStore: WalletBalanceStore,
-    @Inject(WALLET_LEDGER_GATEWAY) private readonly ledger: WalletLedgerGateway,
   ) {
     const raw = process.env.WALLET_INITIAL_BALANCE_CENTS ?? "50000";
     this.initialBalanceCents = BigInt(raw);
@@ -51,8 +46,6 @@ export class CreateWalletService implements Service<ICreateWalletInput, ICreateW
       if (existing) {
         // Rehydrate Redis so downstream read-paths (games' PlaceBet) don't
         // 404 after cache loss / volume reset when Postgres still has the row.
-        const opened = await this.ledger.open(existing);
-        if (opened.isFailure) return throwFailOutput(opened);
         await this.balanceStore.set(existing);
         return Output.success({ wallet: existing, wasCreated: false });
       }
@@ -78,9 +71,6 @@ export class CreateWalletService implements Service<ICreateWalletInput, ICreateW
       if (walletOutput.isFailure) return throwFailOutput(walletOutput);
 
       const wallet = walletOutput.result as WalletAggregateRoot;
-      const opened = await this.ledger.open(wallet);
-      if (opened.isFailure) return throwFailOutput(opened);
-
       await this.walletRepository.save(wallet);
       await this.balanceStore.set(wallet);
 

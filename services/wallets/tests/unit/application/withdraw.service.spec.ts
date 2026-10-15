@@ -7,7 +7,6 @@ import { UserIdValueObject } from "../../../src/domain/value-objects/user-id/use
 import { WalletAggregateRoot } from "../../../src/domain/wallet.aggregate-root";
 import { WalletRepository } from "../../../src/infrastructure/database/repositories/wallet.repository";
 import { WalletBalanceStore } from "../../../src/infrastructure/nosql/wallet-balance.store";
-import { LocalWalletLedgerGateway } from "../../../src/infrastructure/ledger/local.wallet-ledger.gateway";
 
 const USER_UUID = "3ae7b3e4-8f10-4e3e-9e92-7b3fbd9e9c42";
 
@@ -42,7 +41,7 @@ describe("WithdrawService", () => {
   it("withdraws available funds and persists the wallet", async () => {
     const wallet = buildWallet(50_000n);
     const repo = repoMock(wallet);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isSuccess).toBe(true);
@@ -53,7 +52,7 @@ describe("WithdrawService", () => {
 
   it("returns 404 when the wallet does not exist", async () => {
     const repo = repoMock(null);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
@@ -63,7 +62,7 @@ describe("WithdrawService", () => {
   it("rejects with 422 when balance is insufficient", async () => {
     const wallet = buildWallet(500n);
     const repo = repoMock(wallet);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
@@ -75,7 +74,7 @@ describe("WithdrawService", () => {
   it("rejects amount below minimum (422)", async () => {
     const wallet = buildWallet(50_000n);
     const repo = repoMock(wallet);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "50" });
     expect(out.isFailure).toBe(true);
@@ -85,7 +84,7 @@ describe("WithdrawService", () => {
   it("rejects amount above maximum (422)", async () => {
     const wallet = buildWallet(200_000n);
     const repo = repoMock(wallet);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({
       userId: USER_UUID,
@@ -97,7 +96,7 @@ describe("WithdrawService", () => {
 
   it("rejects invalid userId without touching the repo", async () => {
     const repo = repoMock(buildWallet(50_000n));
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({
       userId: "bad-uuid",
@@ -110,7 +109,7 @@ describe("WithdrawService", () => {
   it("rejects non-numeric amount string", async () => {
     const wallet = buildWallet(50_000n);
     const repo = repoMock(wallet);
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "xyz" });
     expect(out.isFailure).toBe(true);
@@ -124,7 +123,7 @@ describe("WithdrawService", () => {
       save: mock(() => Promise.reject(new Error("db down"))),
       findAllWithReservesForRound: mock(() => Promise.resolve([])),
     };
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
@@ -138,7 +137,7 @@ describe("WithdrawService", () => {
       save: mock(() => Promise.resolve()),
       findAllWithReservesForRound: mock(() => Promise.resolve([])),
     };
-    const service = new WithdrawService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
+    const service = new WithdrawService(repo, stubBalanceStore());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);

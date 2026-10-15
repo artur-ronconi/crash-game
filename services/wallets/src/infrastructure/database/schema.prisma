@@ -51,13 +51,25 @@ model Reserve {
   @@map("reserves")
 }
 
-// Link between a local wallet and its wallet on the external Wallet API.
-// Only written when WALLET_API_URL is set (remote ledger mode).
-model RemoteWalletLink {
-  walletId       String   @id @map("wallet_id") @db.VarChar(16)
-  remoteWalletId String   @map("remote_wallet_id") @db.VarChar(64)
-  remotePlayerId String   @map("remote_player_id") @db.VarChar(128)
-  createdAt      DateTime @default(now()) @map("created_at")
+// External Wallet API mode (WALLET_API_URL set): the API holds the money, so this
+// service keeps only which API wallet belongs to each user...
+model ExternalWallet {
+  userId    String   @id @map("user_id") @db.VarChar(64)
+  walletId  String   @unique @map("wallet_id") @db.VarChar(64)
+  playerId  String   @map("player_id") @db.VarChar(128)
+  createdAt DateTime @default(now()) @map("created_at")
 
-  @@map("remote_wallet_links")
+  @@map("external_wallets")
+}
+
+// ...and which accepted bets still wait for an outcome: round.crashed carries no
+// bets, so this is how the losing ones get their LOSS. No money is stored here.
+model ExternalPendingBet {
+  betId     String   @id @map("bet_id") @db.VarChar(16)
+  roundId   String   @map("round_id") @db.VarChar(16)
+  userId    String   @map("user_id") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([roundId])
+  @@map("external_pending_bets")
 }

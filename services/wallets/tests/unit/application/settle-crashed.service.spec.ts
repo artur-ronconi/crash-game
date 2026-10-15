@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
-import { DateValueObject, IdValueObject, Output } from "ddd-tool-kit";
+import { DateValueObject, IdValueObject } from "ddd-tool-kit";
 import { MoneyValueObject } from "@crash/domain";
 import type { IRealTimeDb } from "@crash/real-time-db";
 
@@ -10,7 +10,6 @@ import { WalletAggregateRoot } from "../../../src/domain/wallet.aggregate-root";
 import { SettleCrashedService } from "../../../src/application/services/settle-crashed/settle-crashed.service";
 import type { WalletRepository } from "../../../src/infrastructure/database/repositories/wallet.repository";
 import { WalletBalanceStore } from "../../../src/infrastructure/nosql/wallet-balance.store";
-import { LocalWalletLedgerGateway } from "../../../src/infrastructure/ledger/local.wallet-ledger.gateway";
 
 const ROUND_ID = IdValueObject.getDefault().value;
 const OTHER_ROUND_ID = IdValueObject.getDefault().value;
@@ -79,7 +78,7 @@ describe("SettleCrashedService", () => {
       findAllWithReservesForRound: mock(async () => [walletA, walletB]),
       save,
     });
-    const service = new SettleCrashedService(repo, new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCrashedService(repo, new WalletBalanceStore(makeDb()));
 
     const out = await service.execute({ messageId: "m1", roundId: ROUND_ID });
     expect(out.isSuccess).toBe(true);
@@ -94,28 +93,8 @@ describe("SettleCrashedService", () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
-  it("still settles the reserve when the ledger cannot record the loss", async () => {
-    const wallet = buildWalletWithReserves("3ae7b3e4-8f10-4e3e-9e92-7b3fbd9e9c42", [ROUND_ID]);
-    const save = mock(async () => {});
-    const repo = makeRepo({
-      findAllWithReservesForRound: mock(async () => [wallet]),
-      save,
-    });
-    const ledger = new LocalWalletLedgerGateway();
-    ledger.settleLoss = mock(async () => Output.fail({ message: "Wallet API is unavailable.", statusCode: 503 }));
-    const service = new SettleCrashedService(repo, new WalletBalanceStore(makeDb()), ledger);
-
-    const out = await service.execute({ messageId: "m1", roundId: ROUND_ID });
-
-    expect(out.isSuccess).toBe(true);
-    expect(ledger.settleLoss).toHaveBeenCalledTimes(1);
-    expect(wallet.reserveds).toHaveLength(0);
-    expect(wallet.balance.cents).toBe(99_000n);
-    expect(save).toHaveBeenCalledTimes(1);
-  });
-
   it("returns settledCount=0 when no wallets have reserves for the round", async () => {
-    const service = new SettleCrashedService(makeRepo(), new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCrashedService(makeRepo(), new WalletBalanceStore(makeDb()));
     const out = await service.execute({ messageId: "m1", roundId: ROUND_ID });
     expect(out.isSuccess).toBe(true);
     expect((out.result as { settledCount: number }).settledCount).toBe(0);
@@ -127,7 +106,7 @@ describe("SettleCrashedService", () => {
         throw new Error("db down");
       }),
     });
-    const service = new SettleCrashedService(repo, new WalletBalanceStore(makeDb()), new LocalWalletLedgerGateway());
+    const service = new SettleCrashedService(repo, new WalletBalanceStore(makeDb()));
     const out = await service.execute({ messageId: "m1", roundId: ROUND_ID });
     expect(out.isFailure).toBe(true);
     expect((out.result as { statusCode: number }).statusCode).toBe(500);

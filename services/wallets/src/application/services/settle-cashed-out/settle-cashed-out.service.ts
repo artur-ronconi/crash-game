@@ -7,10 +7,6 @@ import {
   WALLET_REPOSITORY,
   type WalletRepository,
 } from "../../../infrastructure/database/repositories/wallet.repository";
-import {
-  WALLET_LEDGER_GATEWAY,
-  type WalletLedgerGateway,
-} from "../../../infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "../../../infrastructure/nosql/wallet-balance.store";
 import type { Service } from "../service.interface";
 import type { ISettleCashedOutInput } from "./settle-cashed-out.input";
@@ -25,7 +21,6 @@ export class SettleCashedOutService
   constructor(
     @Inject(WALLET_REPOSITORY) private readonly wallets: WalletRepository,
     private readonly balanceStore: WalletBalanceStore,
-    @Inject(WALLET_LEDGER_GATEWAY) private readonly ledger: WalletLedgerGateway,
   ) {}
 
   async execute(
@@ -53,20 +48,12 @@ export class SettleCashedOutService
 
       const netOut = MoneyValueObject.fromCents(input.netProfitCents);
       if (netOut.isFailure) return throwFailOutput(netOut);
-      const netProfit = netOut.result as MoneyValueObject;
 
-      const payoutOut = reserve.funds.add(netProfit);
-      if (payoutOut.isFailure) return throwFailOutput(payoutOut);
-
-      const settled = wallet.settleReservedFunds(reserve.id, netProfit);
-      if (settled.isFailure) return throwFailOutput(settled);
-
-      const synced = await this.ledger.settleWin(
-        wallet,
-        reserve,
-        payoutOut.result as MoneyValueObject,
+      const settled = wallet.settleReservedFunds(
+        reserve.id,
+        netOut.result as MoneyValueObject,
       );
-      if (synced.isFailure) return throwFailOutput(synced);
+      if (settled.isFailure) return throwFailOutput(settled);
 
       await this.wallets.save(wallet);
       await this.balanceStore.set(wallet);
