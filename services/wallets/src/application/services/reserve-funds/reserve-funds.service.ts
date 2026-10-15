@@ -7,11 +7,16 @@ import {
 } from "ddd-tool-kit";
 import { MoneyValueObject } from "@crash/domain";
 
+import { ReserveEntity } from "../../../domain/entities/reserve/reserve.entity";
 import { UserIdValueObject } from "../../../domain/value-objects/user-id/user-id.value-object";
 import {
   WALLET_REPOSITORY,
   type WalletRepository,
 } from "../../../infrastructure/database/repositories/wallet.repository";
+import {
+  WALLET_LEDGER_GATEWAY,
+  type WalletLedgerGateway,
+} from "../../../infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "../../../infrastructure/nosql/wallet-balance.store";
 import type { Service } from "../service.interface";
 import type { IReserveFundsInput } from "./reserve-funds.input";
@@ -26,6 +31,7 @@ export class ReserveFundsService
   constructor(
     @Inject(WALLET_REPOSITORY) private readonly wallets: WalletRepository,
     private readonly balanceStore: WalletBalanceStore,
+    @Inject(WALLET_LEDGER_GATEWAY) private readonly ledger: WalletLedgerGateway,
   ) {}
 
   async execute(
@@ -60,13 +66,14 @@ export class ReserveFundsService
         amountOut.result as MoneyValueObject,
       );
       if (reserved.isFailure) return throwFailOutput(reserved);
+      const reserve = reserved.result as ReserveEntity;
+
+      const synced = await this.ledger.placeBet(wallet, reserve);
+      if (synced.isFailure) return throwFailOutput(synced);
 
       await this.wallets.save(wallet);
       await this.balanceStore.set(wallet);
 
-      const reserve = reserved.result as { id: IdValueObject } as {
-        id: { value: string };
-      };
       return Output.success({ wallet, reserveId: reserve.id.value });
     } catch (error) {
       this.logger.error("Failed to reserve funds", error as Error);

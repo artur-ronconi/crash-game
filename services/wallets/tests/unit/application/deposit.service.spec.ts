@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
-import { DateValueObject, IdValueObject } from "ddd-tool-kit";
+import { DateValueObject, IdValueObject, Output } from "ddd-tool-kit";
 import { MoneyValueObject } from "@crash/domain";
 
 import { DepositService } from "../../../src/application/services/deposit/deposit.service";
@@ -7,6 +7,7 @@ import { UserIdValueObject } from "../../../src/domain/value-objects/user-id/use
 import { WalletAggregateRoot } from "../../../src/domain/wallet.aggregate-root";
 import { WalletRepository } from "../../../src/infrastructure/database/repositories/wallet.repository";
 import { WalletBalanceStore } from "../../../src/infrastructure/nosql/wallet-balance.store";
+import { LocalWalletLedgerGateway } from "../../../src/infrastructure/ledger/local.wallet-ledger.gateway";
 
 const USER_UUID = "3ae7b3e4-8f10-4e3e-9e92-7b3fbd9e9c42";
 
@@ -41,7 +42,7 @@ describe("DepositService", () => {
   it("deposits funds successfully and saves the wallet", async () => {
     const wallet = buildWallet(50_000n);
     const repo = repoMock(wallet);
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isSuccess).toBe(true);
@@ -52,7 +53,7 @@ describe("DepositService", () => {
 
   it("returns 404 when the wallet does not exist", async () => {
     const repo = repoMock(null);
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
@@ -62,7 +63,7 @@ describe("DepositService", () => {
 
   it("rejects an invalid userId without touching the repo", async () => {
     const repo = repoMock(buildWallet());
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({
       userId: "invalid",
@@ -74,7 +75,7 @@ describe("DepositService", () => {
 
   it("rejects a non-numeric amount string", async () => {
     const repo = repoMock(buildWallet());
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "abc" });
     expect(out.isFailure).toBe(true);
@@ -84,7 +85,7 @@ describe("DepositService", () => {
   it("rejects deposit below the minimum (100 cents) with 422", async () => {
     const wallet = buildWallet();
     const repo = repoMock(wallet);
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "50" });
     expect(out.isFailure).toBe(true);
@@ -95,7 +96,7 @@ describe("DepositService", () => {
   it("rejects deposit above the maximum (100_000 cents) with 422", async () => {
     const wallet = buildWallet();
     const repo = repoMock(wallet);
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({
       userId: USER_UUID,
@@ -112,7 +113,7 @@ describe("DepositService", () => {
       save: mock(() => Promise.resolve()),
       findAllWithReservesForRound: mock(() => Promise.resolve([])),
     };
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
@@ -127,10 +128,27 @@ describe("DepositService", () => {
       save: mock(() => Promise.reject(new Error("db down"))),
       findAllWithReservesForRound: mock(() => Promise.resolve([])),
     };
-    const service = new DepositService(repo, stubBalanceStore());
+    const service = new DepositService(repo, stubBalanceStore(), new LocalWalletLedgerGateway());
 
     const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
     expect(out.isFailure).toBe(true);
     expect((out.result as { statusCode: number }).statusCode).toBe(500);
+  });
+});
+
+describe("DepositService with a ledger that refuses", () => {
+  it("does not save the wallet when the ledger rejects the movement", async () => {
+    const wallet = buildWallet(50_000n);
+    const repo = repoMock(wallet);
+    const ledger = new LocalWalletLedgerGateway();
+    ledger.deposit = mock(async () => Output.fail({ message: "Wallet API is unavailable.", statusCode: 503 }));
+    const service = new DepositService(repo, stubBalanceStore(), ledger);
+
+    const out = await service.execute({ userId: USER_UUID, amountCents: "1000" });
+
+    expect(out.isFailure).toBe(true);
+    expect((out.result as { statusCode: number }).statusCode).toBe(503);
+    expect(ledger.deposit).toHaveBeenCalledTimes(1);
+    expect(repo.save).not.toHaveBeenCalled();
   });
 });

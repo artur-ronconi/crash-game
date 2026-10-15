@@ -8,6 +8,10 @@ import {
   WALLET_REPOSITORY,
   type WalletRepository,
 } from "../../../infrastructure/database/repositories/wallet.repository";
+import {
+  WALLET_LEDGER_GATEWAY,
+  type WalletLedgerGateway,
+} from "../../../infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "../../../infrastructure/nosql/wallet-balance.store";
 import type { Service } from "../service.interface";
 import type { IDepositInput } from "./deposit.input";
@@ -20,6 +24,7 @@ export class DepositService implements Service<IDepositInput, IDepositOutput> {
   constructor(
     @Inject(WALLET_REPOSITORY) private readonly walletRepository: WalletRepository,
     private readonly balanceStore: WalletBalanceStore,
+    @Inject(WALLET_LEDGER_GATEWAY) private readonly ledger: WalletLedgerGateway,
   ) {}
 
   async execute(input: IDepositInput): Promise<Output<IDepositOutput> | Output<IError>> {
@@ -37,6 +42,9 @@ export class DepositService implements Service<IDepositInput, IDepositOutput> {
 
       const deposited = wallet.depositFunds(amount);
       if (deposited.isFailure) return throwFailOutput(deposited);
+
+      const synced = await this.ledger.deposit(wallet, wallet.historic[wallet.historic.length - 1]);
+      if (synced.isFailure) return throwFailOutput(synced);
 
       await this.walletRepository.save(wallet);
       await this.balanceStore.set(wallet);

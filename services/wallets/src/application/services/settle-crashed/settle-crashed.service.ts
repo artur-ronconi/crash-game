@@ -5,6 +5,10 @@ import {
   WALLET_REPOSITORY,
   type WalletRepository,
 } from "../../../infrastructure/database/repositories/wallet.repository";
+import {
+  WALLET_LEDGER_GATEWAY,
+  type WalletLedgerGateway,
+} from "../../../infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "../../../infrastructure/nosql/wallet-balance.store";
 import type { Service } from "../service.interface";
 import type { ISettleCrashedInput } from "./settle-crashed.input";
@@ -19,6 +23,7 @@ export class SettleCrashedService
   constructor(
     @Inject(WALLET_REPOSITORY) private readonly wallets: WalletRepository,
     private readonly balanceStore: WalletBalanceStore,
+    @Inject(WALLET_LEDGER_GATEWAY) private readonly ledger: WalletLedgerGateway,
   ) {}
 
   async execute(
@@ -33,6 +38,15 @@ export class SettleCrashedService
           (r) => r.roundId.value === input.roundId,
         );
         for (const reserve of reservesForRound) {
+          // A loss moves no money on the ledger (the stake left with the bet), so a
+          // failure here is only logged: keeping the reserve would lock the stake twice.
+          const synced = await this.ledger.settleLoss(wallet, reserve);
+          if (synced.isFailure) {
+            this.logger.warn(
+              `Loss not recorded on the ledger (wallet=${wallet.id.value}, reserve=${reserve.id.value}): ${(synced.result as { message: string }).message}`,
+            );
+          }
+
           const settled = wallet.settleReservedFunds(reserve.id);
           if (settled.isFailure) {
             this.logger.warn(

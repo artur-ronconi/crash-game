@@ -34,7 +34,10 @@ async function bootstrap(): Promise<void> {
 
   const port = Number(process.env.PORT ?? 3002);
   await app.listen(port, "0.0.0.0");
-  console.log(`Wallets service running on port ${port}`);
+  const ledger = process.env.WALLET_API_URL?.trim()
+    ? `remote (${process.env.WALLET_API_URL})`
+    : "local";
+  console.log(`Wallets service running on port ${port} — ledger: ${ledger}`);
 }
 
 bootstrap();

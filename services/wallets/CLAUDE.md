@@ -149,6 +149,11 @@ Respostas (sempre):
 - `RABBITMQ_URL=amqp://admin:admin@rabbitmq:5672` (futuro)
 - `KEYCLOAK_ISSUER`, `KEYCLOAK_AUDIENCE`, `KEYCLOAK_JWKS_URI` — obrigatórios.
 - `WALLET_INITIAL_BALANCE_CENTS=50000` — usado em `CreateWalletService`.
+- `WALLET_API_URL` — **opcional**. Definida (só no `bun run start`, via `docker-compose.remote-wallets.yml`) ativa o `HttpWalletLedgerGateway`: todo movimento de dinheiro é executado antes na API externa e só é salvo aqui se ela aceitar. Ausente → `LocalWalletLedgerGateway` (no-op; o Postgres local é o ledger).
+
+## Ledger gateway (`infrastructure/ledger/`)
+
+Os serviços de aplicação seguem sempre: **operação de domínio → `WalletLedgerGateway` → save**. Falha no gateway = não salva (exceto `settleLoss` no crash, que só loga: o LOSS não move dinheiro e manter a reserva travaria o valor duas vezes). O vínculo carteira local ↔ carteira externa fica em `remote_wallet_links`. Mapeamento e idempotency keys documentados no topo de `http.wallet-ledger.gateway.ts`.
 
 ## Docker
 

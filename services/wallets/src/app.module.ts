@@ -18,6 +18,9 @@ import { WALLET_REPOSITORY } from "./infrastructure/database/repositories/wallet
 import { BetPlacedDomainHandler } from "./infrastructure/handlers/bet-placed.domain-handler";
 import { CashedOutDomainHandler } from "./infrastructure/handlers/cashed-out.domain-handler";
 import { CrashedDomainHandler } from "./infrastructure/handlers/crashed.domain-handler";
+import { HttpWalletLedgerGateway } from "./infrastructure/ledger/http.wallet-ledger.gateway";
+import { LocalWalletLedgerGateway } from "./infrastructure/ledger/local.wallet-ledger.gateway";
+import { WALLET_LEDGER_GATEWAY } from "./infrastructure/ledger/wallet-ledger.gateway";
 import { WalletBalanceStore } from "./infrastructure/nosql/wallet-balance.store";
 import { CreateWalletController } from "./presentation/controllers/create-wallet.controller";
 import { DepositController } from "./presentation/controllers/deposit.controller";
@@ -61,6 +64,18 @@ import { EVENT_BROKER_PROVIDER, MicroServiceName, RabbitMQEventBroker } from "@c
     {
       provide: WALLET_REPOSITORY,
       useClass: PrismaWalletRepository,
+    },
+    {
+      // WALLET_API_URL set → money lives in the external Wallet API (`bun run start`);
+      // unset → this service's Postgres is the ledger (`bun run dev`).
+      provide: WALLET_LEDGER_GATEWAY,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => {
+        const walletApiUrl = process.env.WALLET_API_URL?.trim();
+        return walletApiUrl
+          ? new HttpWalletLedgerGateway(walletApiUrl, prisma)
+          : new LocalWalletLedgerGateway();
+      },
     },
     CreateWalletService,
     GetMyWalletService,

@@ -50,3 +50,14 @@ model Reserve {
   @@index([walletId])
   @@map("reserves")
 }
+
+// Link between a local wallet and its wallet on the external Wallet API.
+// Only written when WALLET_API_URL is set (remote ledger mode).
+model RemoteWalletLink {
+  walletId       String   @id @map("wallet_id") @db.VarChar(16)
+  remoteWalletId String   @map("remote_wallet_id") @db.VarChar(64)
+  remotePlayerId String   @map("remote_player_id") @db.VarChar(128)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("remote_wallet_links")
+}
