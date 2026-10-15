@@ -21,7 +21,8 @@ export interface RoundDto {
   id: string
   seedHash: string
   serverSeed?: string
-  crashPointScaled: number
+  /** null until the round has crashed. */
+  crashPointScaled: number | null
   currentStatus: RoundStatus | null
   startedAtMs?: number
   bets: BetDto[]

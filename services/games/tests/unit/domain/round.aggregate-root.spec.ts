@@ -135,6 +135,20 @@ describe("RoundAggregateRoot", () => {
       expect(round.isCrashed).toBe(true);
     });
 
+    it("keeps the crash point secret until the round crashes", () => {
+      const round = newRound();
+      expect(round.revealedCrashPointScaled).toBeNull();
+
+      round.closeBetting();
+      expect(round.revealedCrashPointScaled).toBeNull();
+
+      round.startRunning(Date.now());
+      expect(round.revealedCrashPointScaled).toBeNull();
+
+      round.crash();
+      expect(round.revealedCrashPointScaled).toBe(round.crashPointScaled);
+    });
+
     it("rejects double-crash", () => {
       const round = newRound();
       round.startRunning(Date.now());

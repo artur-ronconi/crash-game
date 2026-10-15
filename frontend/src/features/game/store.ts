@@ -168,6 +168,7 @@ export const useGameStore = create<GameState>((set) => ({
           return { phase: 'running', roundId, seedHash, multiplier, bets, crashPoint: null, gameStartTime }
         }
         case 'CRASHED': {
+          if (round.crashPointScaled === null) return state
           const crashPoint = round.crashPointScaled / 100
           return {
             phase: 'crashed',

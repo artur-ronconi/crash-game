@@ -22,7 +22,8 @@ export class RoundResponseDto {
   seedHash!: string;
   /** Only present if round has crashed. */
   serverSeed?: string;
-  crashPointScaled!: number;
+  /** null until the round has crashed. */
+  crashPointScaled!: number | null;
   currentStatus!: RoundStatusType | null;
   startedAtMs?: number;
   bets!: BetResponseDto[];
@@ -49,7 +50,8 @@ export class VerifyRoundResponseDto {
 export class MyBetResponseDto {
   roundId!: string;
   seedHash!: string;
-  crashPointScaled!: number;
+  /** null until the round has crashed. */
+  crashPointScaled!: number | null;
   currentStatus!: RoundStatusType | null;
   roundCreatedAt!: string;
   bet!: BetResponseDto;

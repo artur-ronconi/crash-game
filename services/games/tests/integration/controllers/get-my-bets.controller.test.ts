@@ -71,5 +71,20 @@ describe("GetMyBetsController (integration)", () => {
     expect(body.items[0].seedHash).toMatch(/^[0-9a-f]{64}$/);
     expect(body.items[0].currentStatus).toBe("CRASHED");
     expect(body.items[0].bet.playerId).toBe(TEST_USER.userId);
+    expect(body.items[0].crashPointScaled).toBe(round.crashPointScaled);
+  });
+
+  it("hides the crash point of the player's bet in a round still in play", async () => {
+    const round = buildRound({ status: "ROUND_START" });
+    const bet = makeBet(TEST_USER.userId);
+    serviceMock.execute = mock(() =>
+      Promise.resolve(
+        Output.success({ items: [{ round, bet }], total: 1, page: 1, perPage: 20 }),
+      ),
+    );
+    const res = await http(baseUrl, "/bets/me", { headers: bearer() });
+    const body = await res.json();
+    expect(body.items[0].currentStatus).toBe("ROUND_START");
+    expect(body.items[0].crashPointScaled).toBeNull();
   });
 });

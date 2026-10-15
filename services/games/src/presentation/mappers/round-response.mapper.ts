@@ -18,7 +18,7 @@ export class RoundResponseMapper
       id: round.id.value,
       seedHash: round.seed.hash,
       serverSeed: round.isCrashed ? round.seed.value : undefined,
-      crashPointScaled: round.crashPointScaled,
+      crashPointScaled: round.revealedCrashPointScaled,
       currentStatus: round.currentStatus?.value ?? null,
       startedAtMs: round.startedAt?.value.getTime(),
       bets: round.bets.map((bet) => toBetDto(bet)),

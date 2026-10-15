@@ -40,7 +40,7 @@ export class GetMyBetsController {
       items: items.map(({ round, bet }) => ({
         roundId: round.id.value,
         seedHash: round.seed.hash,
-        crashPointScaled: round.crashPointScaled,
+        crashPointScaled: round.revealedCrashPointScaled,
         currentStatus: round.currentStatus?.value ?? null,
         roundCreatedAt: round.createdAt.value.toISOString(),
         bet: toBetDto(bet),

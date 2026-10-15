@@ -65,6 +65,18 @@ describe("RoundResponseMapper.toRightSide", () => {
     expect(dto.seedHash).toBe(round.seed.hash);
   });
 
+  it("hides crashPointScaled while the round is open or running", () => {
+    for (const status of ["BETTING_OPEN", "BETTING_CLOSED", "ROUND_START"] as const) {
+      const dto = mapper.toRightSide(buildRound({ status }));
+      expect(dto.crashPointScaled).toBeNull();
+    }
+  });
+
+  it("exposes crashPointScaled only after the round has crashed", () => {
+    const round = buildRound({ status: "CRASHED" });
+    expect(mapper.toRightSide(round).crashPointScaled).toBe(round.crashPointScaled);
+  });
+
   it("includes statusHistory in transition order with ISO dates", () => {
     const round = buildRound({ status: "CRASHED" });
     const dto = mapper.toRightSide(round);

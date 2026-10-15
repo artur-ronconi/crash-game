@@ -58,6 +58,18 @@ describe("GetCurrentRoundController (integration)", () => {
     expect(body.bets).toEqual([]);
   });
 
+  it("never sends the crash point of a round that has not crashed", async () => {
+    for (const status of ["BETTING_OPEN", "BETTING_CLOSED", "ROUND_START"] as const) {
+      const round = buildRound({ status });
+      serviceMock.execute = mock(() => Promise.resolve(Output.success({ round })));
+
+      const res = await http(baseUrl, "/rounds/current");
+      const body = await res.json();
+      expect(body.currentStatus).toBe(status);
+      expect(body.crashPointScaled).toBeNull();
+    }
+  });
+
   it("exposes serverSeed only when the round has crashed", async () => {
     const round = buildRound({ status: "CRASHED" });
     serviceMock.execute = mock(() => Promise.resolve(Output.success({ round })));

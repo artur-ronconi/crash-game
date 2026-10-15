@@ -38,6 +38,14 @@ class RoundAggregateRoot extends Aggregate<IRoundProps> {
     return this.props.crashPointScaled;
   }
 
+  /**
+   * The crash point as the outside world may see it: secret until the round
+   * crashes (anyone who knew it earlier would know exactly when to cash out).
+   */
+  get revealedCrashPointScaled(): number | null {
+    return this.isCrashed ? this.props.crashPointScaled : null;
+  }
+
   get startedAt() {
     return this.props.startedAt;
   }

@@ -22,19 +22,18 @@ export function RoundHistory() {
     staleTime: 60_000,
   })
 
+  // The server only reveals crashPointScaled once a round has crashed.
+  const crashedRounds = (data?.items ?? []).flatMap((r) =>
+    r.currentStatus === 'CRASHED' && r.crashPointScaled !== null
+      ? [{ roundId: r.id, point: r.crashPointScaled / 100, seedHash: r.seedHash }]
+      : [],
+  )
+
   useEffect(() => {
-    if (!data) return
-    const points = data.items
-      .filter((r) => r.currentStatus === 'CRASHED')
-      .map((r) => r.crashPointScaled / 100)
-    if (points.length > 0) seedHistory(points)
+    if (crashedRounds.length > 0) seedHistory(crashedRounds.map((r) => r.point))
   }, [data, seedHistory])
 
-  const apiItems = data
-    ? data.items
-        .filter((r) => r.currentStatus === 'CRASHED')
-        .map((r) => ({ roundId: r.id, point: r.crashPointScaled / 100, seedHash: r.seedHash }))
-    : []
+  const apiItems = crashedRounds
   const liveItems = liveHistory.map((point) => ({ roundId: null, point, seedHash: null }))
   const items = apiItems.length > 0 ? apiItems : liveItems
 
