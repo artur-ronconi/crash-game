@@ -1,0 +1,10 @@
+# Overlay applied by `bun run start` (scripts/stack.ts): the wallets service keeps
+# serving the frontend and the game, but every money movement is executed on the
+# external Wallet API. WALLET_API_INTERNAL_URL is WALLET_API_URL (root .env) as
+# seen from inside a container.
+services:
+  wallets:
+    environment:
+      WALLET_API_URL: ${WALLET_API_INTERNAL_URL:-http://host.docker.internal:3000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

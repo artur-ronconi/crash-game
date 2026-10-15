@@ -7,6 +7,9 @@
     "frontend"
   ],
   "scripts": {
+    "start": "bun scripts/stack.ts start",
+    "dev": "bun scripts/stack.ts dev",
+    "destroy": "bun scripts/stack.ts destroy",
     "predocker:up": "bash scripts/setup-env.sh",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down",

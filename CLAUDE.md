@@ -27,7 +27,10 @@ Bun workspaces: `services/*`, `packages/*`, `frontend`. Instalação só na raiz
 
 ```bash
 bun install                 # instala tudo (monorepo)
-bun run docker:up           # sobe infra + serviços + frontend
+bun run dev                 # sobe tudo com wallets local (Postgres próprio)
+bun run start               # sobe tudo com wallets executando dinheiro na API externa (WALLET_API_URL)
+bun run destroy             # remove containers, volumes e imagens dos dois modos
+bun run docker:up           # sobe infra + serviços + frontend (= dev, em primeiro plano)
 bun run docker:down         # para containers
 bun run docker:prune        # limpa tudo (volumes, imagens)
 
@@ -49,6 +52,8 @@ Critério eliminatório: `bun run docker:up` deve subir tudo **sem passos manuai
 | postgres   | `:5432`       | databases: `games`, `wallets`        |
 | rabbitmq   | `:5672` AMQP / `:15672` UI (`admin`/`admin`) | —     |
 | keycloak   | `:8080`       | realm `crash-game` (`admin`/`admin`) |
+
+Convenção: backends em `30xx`, frontends em `40xx` — sem colidir com `../backend-challenge` (API `:3000`, frontends `:4000`/`:4001`, Postgres `:5433`).
 
 **Frontend fala com os serviços sempre via Kong** (`http://localhost:8000`), nunca direto na porta do serviço.
 
