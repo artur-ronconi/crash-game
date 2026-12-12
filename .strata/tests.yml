@@ -1,0 +1,71 @@
+version: 1
+projects:
+  root:
+    kind: bun
+    path: /
+    framework: bun-test
+    packageManager: bun
+    unit: {}
+    integration:
+      match: { paths: ["services/games/tests/integration/controllers/**", "services/games/tests/integration/handlers/**", "services/games/tests/integration/repositories/**", "services/wallets/tests/e2e/**", "services/wallets/tests/integration/controllers/**", "services/wallets/tests/integration/handlers/**", "services/wallets/tests/integration/repositories/**", "services/websockets/tests/integration/handlers/**"] }
+  frontend:
+    kind: node
+    path: /frontend
+    packageManager: npm
+    unit: {}
+  auth:
+    kind: node
+    path: /packages/auth
+    packageManager: npm
+    unit: {}
+  domain:
+    kind: node
+    path: /packages/domain
+    packageManager: npm
+    unit: {}
+  events:
+    kind: node
+    path: /packages/events
+    packageManager: npm
+    unit: {}
+  game:
+    kind: node
+    path: /packages/game
+    packageManager: npm
+    unit: {}
+  provably-fair:
+    kind: node
+    path: /packages/provably-fair
+    packageManager: npm
+    unit: {}
+  real-time-db:
+    kind: node
+    path: /packages/real-time-db
+    packageManager: npm
+    unit: {}
+  utils:
+    kind: node
+    path: /packages/utils
+    packageManager: npm
+    unit: {}
+  games:
+    kind: node
+    path: /services/games
+    packageManager: npm
+    unit: {}
+    integration:
+      match: { paths: ["tests/integration/controllers/**", "tests/integration/handlers/**", "tests/integration/repositories/**"] }
+  wallets:
+    kind: node
+    path: /services/wallets
+    packageManager: npm
+    unit: {}
+    integration:
+      match: { paths: ["tests/e2e/**", "tests/integration/controllers/**", "tests/integration/handlers/**", "tests/integration/repositories/**"] }
+  websockets:
+    kind: node
+    path: /services/websockets
+    packageManager: npm
+    unit: {}
+    integration:
+      match: { paths: ["tests/integration/handlers/**"] }
