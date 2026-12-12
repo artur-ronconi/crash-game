@@ -7,65 +7,76 @@ projects:
     packageManager: bun
     unit: {}
     integration:
-      match: { paths: ["services/games/tests/integration/controllers/**", "services/games/tests/integration/handlers/**", "services/games/tests/integration/repositories/**", "services/wallets/tests/e2e/**", "services/wallets/tests/integration/controllers/**", "services/wallets/tests/integration/handlers/**", "services/wallets/tests/integration/repositories/**", "services/websockets/tests/integration/handlers/**"] }
+      match: { paths: ["tests/browser/**"] }
   frontend:
-    kind: node
+    kind: bun
     path: /frontend
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   auth:
-    kind: node
+    kind: bun
     path: /packages/auth
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   domain:
-    kind: node
+    kind: bun
     path: /packages/domain
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   events:
-    kind: node
+    kind: bun
     path: /packages/events
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   game:
-    kind: node
+    kind: bun
     path: /packages/game
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   provably-fair:
-    kind: node
+    kind: bun
     path: /packages/provably-fair
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   real-time-db:
-    kind: node
+    kind: bun
     path: /packages/real-time-db
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   utils:
-    kind: node
+    kind: bun
     path: /packages/utils
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
   games:
-    kind: node
+    kind: bun
     path: /services/games
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
     integration:
       match: { paths: ["tests/integration/controllers/**", "tests/integration/handlers/**", "tests/integration/repositories/**"] }
   wallets:
-    kind: node
+    kind: bun
     path: /services/wallets
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
     integration:
       match: { paths: ["tests/e2e/**", "tests/integration/controllers/**", "tests/integration/handlers/**", "tests/integration/repositories/**"] }
   websockets:
-    kind: node
+    kind: bun
     path: /services/websockets
-    packageManager: npm
+    framework: bun-test
+    packageManager: bun
     unit: {}
     integration:
       match: { paths: ["tests/integration/handlers/**"] }
